@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Control de Portafolio - {{ Nombre_Cliente }}</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root { --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"; }
+  body { font-family: var(--font-sans); background-color: #f8f9fa; }
+  .tab-active { border-color: #3b82f6; color: #3b82f6; background-color: #eff6ff; }
+  .chart-container { position: relative; width: 100%; height: 300px; max-height: 40vh; }
+  .kpi-value { font-size: 1.5rem; line-height: 2rem; }
+  .kpi-label { font-size: 0.875rem; line-height: 1.25rem; color: #6b7280; }
+  .table-responsive { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+</style>
+</head>
+<body class="text-gray-800">
+
+<div class="container mx-auto p-4 md:p-6 lg:p-8">
+  
+  <!-- Contenedor Principal con Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <!-- Columna Principal (2/3) -->
+    <div class="lg:col-span-2 flex flex-col gap-6">
+      
+      <!-- 1) Encabezado -->
+      <header class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center">
+          <div>
+            <h1 id="client-name" class="text-2xl font-bold text-gray-900"></h1>
+            <p id="portfolio-details" class="text-sm text-gray-500 mt-1"></p>
+          </div>
+          <div class="mt-4 md:mt-0 text-right">
+            <p class="text-sm text-gray-500">Valor del Portafolio (AUM)</p>
+            <p id="portfolio-aum" class="text-2xl font-bold text-gray-900"></p>
+          </div>
+        </div>
+        <div class="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+          <div>
+            <p class="kpi-label">Rendimiento YTD</p>
+            <p id="kpi-ytd" class="kpi-value font-semibold"></p>
+          </div>
+          <div>
+            <p class="kpi-label">Rendimiento 1A</p>
+            <p id="kpi-1y" class="kpi-value font-semibold"></p>
+          </div>
+          <div>
+            <p class="kpi-label">Sharpe Ratio</p>
+            <p id="kpi-sharpe" class="kpi-value font-semibold"></p>
+          </div>
+          <div>
+            <p class="kpi-label">Volatilidad</p>
+            <p id="kpi-vol" class="kpi-value font-semibold"></p>
+          </div>
+        </div>
+      </header>
+      
+      <!-- Navegación de Pestañas -->
+      <div class="bg-white p-2 rounded-xl shadow-sm border border-gray-200">
+        <nav id="tabs" class="flex space-x-2">
+          <button data-tab="performance" class="tab-button tab-active px-4 py-2 text-sm font-medium rounded-lg flex-1">Rendimiento</button>
+          <button data-tab="allocation" class="tab-button px-4 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-100 flex-1">Asignación de Activos</button>
+          <button data-tab="holdings" class="tab-button px-4 py-2 text-sm font-medium rounded-lg text-gray-600 hover:bg-gray-100 flex-1">Principales Holdings</button>
+        </nav>
+      </div>
+
+      <!-- Contenido de Pestañas -->
+      <main>
+        <!-- Pestaña de Rendimiento -->
+        <div id="performance-tab" class="tab-content">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <h3 class="text-md font-semibold text-center mb-4">Rendimientos (%)</h3>
+              <div class="chart-container"><canvas id="returnsChart"></canvas></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <h3 class="text-md font-semibold text-center mb-4">Riesgo y Eficiencia</h3>
+              <div class="chart-container"><canvas id="riskChart"></canvas></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <h3 class="text-md font-semibold text-center mb-4">Max Drawdown (%)</h3>
+              <div class="chart-container"><canvas id="drawdownChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Pestaña de Asignación -->
+        <div id="allocation-tab" class="tab-content hidden">
+           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <h3 class="text-md font-semibold text-center mb-4">Por Clase de Activo</h3>
+              <div class="chart-container"><canvas id="assetClassChart"></canvas></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <h3 class="text-md font-semibold text-center mb-4">Por Sector</h3>
+              <div class="chart-container"><canvas id="sectorChart"></canvas></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+              <h3 class="text-md font-semibold text-center mb-4">Por País</h3>
+              <div class="chart-container"><canvas id="countryChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Pestaña de Holdings -->
+        <div id="holdings-tab" class="tab-content hidden">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+               <h2 class="text-lg font-semibold">Principales Holdings (<span id="holdings-count"></span>)</h2>
+               <div class="w-full md:w-1/3 mt-3 md:mt-0">
+                  <input type="text" id="holdings-search" placeholder="Buscar por ticker o nombre..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+               </div>
+            </div>
+            <div class="table-responsive">
+              <table class="min-w-full text-sm">
+                <thead class="bg-gray-50">
+                  <tr>
+                    <th class="p-3 text-left font-semibold text-gray-600">Ticker</th>
+                    <th class="p-3 text-left font-semibold text-gray-600">Nombre</th>
+                    <th class="p-3 text-left font-semibold text-gray-600">Peso (%)</th>
+                    <th class="p-3 text-left font-semibold text-gray-600">Clase</th>
+                    <th class="p-3 text-left font-semibold text-gray-600">Sector</th>
+                    <th class="p-3 text-left font-semibold text-gray-600">País</th>
+                  </tr>
+                </thead>
+                <tbody id="holdings-table-body" class="bg-white divide-y divide-gray-200">
+                  <!-- Filas se insertarán dinámicamente -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+      
+    </div>
+    
+    <!-- Columna Lateral (1/3) -->
+    <aside class="flex flex-col gap-6">
+      
+      <!-- Alertas Operativas -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h2 class="text-lg font-semibold mb-4">Alertas Operativas</h2>
+        <div id="alerts-container" class="space-y-3">
+            <!-- Alertas se insertarán dinámicamente -->
+        </div>
+      </div>
+      
+      <!-- Métricas Detalladas -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h2 class="text-lg font-semibold mb-4">Métricas Detalladas</h2>
+        <table id="metrics-table" class="w-full text-sm">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="p-2 text-left font-semibold text-gray-600">Métrica</th>
+              <th class="p-2 text-center font-semibold text-gray-600">Portafolio</th>
+              <th class="p-2 text-center font-semibold text-gray-600">Benchmark</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <!-- Filas se insertarán dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+      
+       <!-- Notas -->
+      <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+        <h2 class="text-lg font-semibold mb-4">Notas y Restricciones</h2>
+        <h3 class="text-md font-semibold text-gray-700 mt-4">Restricciones IPS</h3>
+        <ul id="restrictions-list" class="list-disc list-inside text-sm text-gray-600 mt-2 space-y-1"></ul>
+        <h3 class="text-md font-semibold text-gray-700 mt-4">Notas Adicionales</h3>
+        <ul id="notes-list" class="list-disc list-inside text-sm text-gray-600 mt-2 space-y-1"></ul>
+      </div>
+
+    </aside>
+    
+  </div>
+</div>
+
+<script>
+  let charts = {};
+  let currentHoldingsFilter = () => true;
+
+  // --- INICIALIZACIÓN ---
+  function init() {
+    populateHeader();
+    populateKPIs();
+    populateAlerts();
+    populateMetricsTable();
+    populateNotes();
+    
+    setupTabs();
+    setupHoldingsSearch();
+
+    createPerformanceCharts();
+    createAllocationCharts();
+    renderHoldingsTable();
+  }
+
+  // --- RENDERIZADO DE SECCIONES ---
+  function populateHeader() {
+    document.getElementById('client-name').textContent = data.header.Nombre_Cliente;
+    document.getElementById('portfolio-details').textContent = 
+      `Contrato ${data.header.Contrato_ID} · Cliente ${data.header.Cliente_ID} · Riesgo ${data.header.Riesgo} · Corte ${data.header.asofdate}`;
+    document.getElementById('portfolio-aum').textContent = 
+      `$${data.header.AUM_MXN.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function populateKPIs() {
+    document.getElementById('kpi-ytd').textContent = `${data.kpis.portfolio.Rendimiento_YTD_pf}%`;
+    document.getElementById('kpi-1y').textContent = `${data.kpis.portfolio.Rendimiento_1Y_pf}%`;
+    document.getElementById('kpi-sharpe').textContent = data.kpis.portfolio.Sharpe_Ratio_pf;
+    document.getElementById('kpi-vol').textContent = `${data.kpis.portfolio.Volatilidad_pf}%`;
+  }
+
+  function populateAlerts() {
+    const container = document.getElementById('alerts-container');
+    container.innerHTML = '';
+    let hasAlerts = false;
+
+    if (data.alerts.Revision_Alert) {
+      hasAlerts = true;
+      const days = data.alerts.Next_Revision;
+      let colorClass = 'bg-green-100 text-green-800';
+      let text = `Próxima revisión en ${days} días`;
+      if (days <= 0) {
+        colorClass = 'bg-red-100 text-red-800';
+        text = `Revisión vencida (${Math.abs(days)} días)`;
+      } else if (days <= 7) {
+        colorClass = 'bg-yellow-100 text-yellow-800';
+      }
+      container.innerHTML += `<div class="px-3 py-2 text-sm font-medium rounded-lg ${colorClass}">${text}</div>`;
+    }
+    if (data.alerts.Cash_Alert) {
+      hasAlerts = true;
+      container.innerHTML += `<div class="px-3 py-2 text-sm font-medium rounded-lg bg-red-100 text-red-800">Cash fuera de rango</div>`;
+    }
+    if (data.alerts.Drawdown_Alert) {
+      hasAlerts = true;
+      container.innerHTML += `<div class="px-3 py-2 text-sm font-medium rounded-lg bg-red-100 text-red-800">Drawdown alto (${data.kpis.portfolio.Max_Drawdown_pf}%)</div>`;
+    }
+    if (!hasAlerts) {
+      container.innerHTML = `<div class="px-3 py-2 text-sm font-medium rounded-lg bg-green-100 text-green-800">Sin alertas críticas</div>`;
+    }
+  }
+  
+  function populateMetricsTable() {
+    const tableBody = document.getElementById('metrics-table').querySelector('tbody');
+    const metrics = [
+      { label: 'Rendimiento YTD', key_pf: 'Rendimiento_YTD_pf', key_bm: 'Rendimiento_YTD_bm', suffix: '%' },
+      { label: 'Rendimiento 1A', key_pf: 'Rendimiento_1Y_pf', key_bm: 'Rendimiento_1Y_bm', suffix: '%' },
+      { label: 'Volatilidad', key_pf: 'Volatilidad_pf', key_bm: 'Volatilidad_bm', suffix: '%' },
+      { label: 'Sharpe Ratio', key_pf: 'Sharpe_Ratio_pf', key_bm: 'Sharpe_Ratio_bm', suffix: '' },
+      { label: 'Max Drawdown', key_pf: 'Max_Drawdown_pf', key_bm: 'Max_Drawdown_bm', suffix: '%' },
+    ];
+    tableBody.innerHTML = metrics.map(m => `
+      <tr>
+        <td class="p-2 font-medium text-gray-700">${m.label}</td>
+        <td class="p-2 text-center">${data.kpis.portfolio[m.key_pf]}${m.suffix}</td>
+        <td class="p-2 text-center">${data.kpis.benchmark[m.key_bm]}${m.suffix}</td>
+      </tr>
+    `).join('');
+  }
+
+  function populateNotes() {
+    document.getElementById('restrictions-list').innerHTML = data.notes.Restricciones.map(r => `<li>${r.trim()}</li>`).join('');
+    document.getElementById('notes-list').innerHTML = data.notes.Notas.map(n => `<li>${n.trim()}</li>`).join('');
+  }
+
+  // --- LÓGICA DE PESTAÑAS Y FILTROS ---
+  function setupTabs() {
+    const tabs = document.getElementById('tabs');
+    tabs.addEventListener('click', (e) => {
+      const button = e.target.closest('button');
+      if (!button) return;
+
+      document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('tab-active', 'text-gray-600', 'hover:bg-gray-100'));
+      document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.add('text-gray-600', 'hover:bg-gray-100');
+      });
+
+      button.classList.add('tab-active');
+      button.classList.remove('text-gray-600', 'hover:bg-gray-100');
+      
+      const tabName = button.dataset.tab;
+      document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.toggle('hidden', content.id !== `${tabName}-tab`);
+      });
+    });
+  }
+
+  function setupHoldingsSearch() {
+    document.getElementById('holdings-search').addEventListener('input', (e) => {
+      renderHoldingsTable(e.target.value.toLowerCase());
+    });
+  }
+
+  // --- RENDERIZADO DE TABLAS ---
+  function renderHoldingsTable(searchTerm = '') {
+    const tableBody = document.getElementById('holdings-table-body');
+    const filteredHoldings = data.holdings
+      .filter(currentHoldingsFilter)
+      .filter(h => 
+        h.Ticker.toLowerCase().includes(searchTerm) || 
+        h.Nombre_Activo.toLowerCase().includes(searchTerm)
+      );
+    
+    document.getElementById('holdings-count').textContent = filteredHoldings.length;
+
+    if (filteredHoldings.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="6" class="text-center p-4 text-gray-500">No se encontraron holdings.</td></tr>`;
+        return;
+    }
+
+    tableBody.innerHTML = filteredHoldings.map(h => `
+      <tr class="hover:bg-gray-50">
+        <td class="p-3 font-mono text-blue-600 font-semibold">${h.Ticker}</td>
+        <td class="p-3">${h.Nombre_Activo}</td>
+        <td class="p-3 text-right font-medium">${h.Weight_Pct.toFixed(2)}</td>
+        <td class="p-3">${h.Asset_Class}</td>
+        <td class="p-3">${h.Sector}</td>
+        <td class="p-3">${h.Pais}</td>
+      </tr>
+    `).join('');
+  }
+
+  // --- CREACIÓN DE GRÁFICOS ---
+  const chartDefaultOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+    }
+  };
+
+  function createPerformanceCharts() {
+    const { portfolio: pf, benchmark: bm } = data.kpis;
+    
+    charts.returns = new Chart('returnsChart', {
+      type: 'bar',
+      data: {
+        labels: ['YTD', '1 Año'],
+        datasets: [
+          { label: 'Portafolio', data: [pf.Rendimiento_YTD_pf, pf.Rendimiento_1Y_pf], backgroundColor: '#3b82f6' },
+          { label: 'Benchmark', data: [bm.Rendimiento_YTD_bm, bm.Rendimiento_1Y_bm], backgroundColor: '#9ca3af' }
+        ]
+      },
+      options: chartDefaultOptions
+    });
+    
+    charts.risk = new Chart('riskChart', {
+      type: 'bar',
+      data: {
+        labels: ['Sharpe Ratio', 'Volatilidad'],
+        datasets: [
+          { label: 'Portafolio', data: [pf.Sharpe_Ratio_pf, pf.Volatilidad_pf], backgroundColor: '#3b82f6' },
+          { label: 'Benchmark', data: [bm.Sharpe_Ratio_bm, bm.Volatilidad_bm], backgroundColor: '#9ca3af' }
+        ]
+      },
+      options: chartDefaultOptions
+    });
+    
+    charts.drawdown = new Chart('drawdownChart', {
+      type: 'bar',
+      data: {
+        labels: ['Max Drawdown'],
+        datasets: [
+          { label: 'Portafolio', data: [pf.Max_Drawdown_pf], backgroundColor: '#3b82f6' },
+          { label: 'Benchmark', data: [bm.Max_Drawdown_bm], backgroundColor: '#9ca3af' }
+        ]
+      },
+      options: chartDefaultOptions
+    });
+  }
+
+  function createAllocationCharts() {
+    const allocationData = (key) => {
+        return data.holdings.reduce((acc, h) => {
+            acc[h[key]] = (acc[h[key]] || 0) + h.Weight_Pct;
+            return acc;
+        }, {});
+    };
+    
+    const assetClassData = allocationData('Asset_Class');
+    const sectorData = allocationData('Sector');
+    const countryData = allocationData('Pais');
+
+    const donutOptions = { ...chartDefaultOptions, cutout: '60%' };
+
+    const createDonutChart = (canvasId, chartData, filterKey) => {
+        charts[canvasId] = new Chart(canvasId, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(chartData),
+                datasets: [{
+                    data: Object.values(chartData),
+                    backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#6b7280']
+                }]
+            },
+            options: {
+                ...donutOptions,
+                onClick: (e, elements) => {
+                    if (elements.length > 0) {
+                        const clickedLabel = charts[canvasId].data.labels[elements[0].index];
+                        currentHoldingsFilter = (h) => h[filterKey] === clickedLabel;
+                        renderHoldingsTable();
+                        document.querySelector('button[data-tab="holdings"]').click();
+                    }
+                }
+            }
+        });
+    };
+
+    createDonutChart('assetClassChart', assetClassData, 'Asset_Class');
+    createDonutChart('sectorChart', sectorData, 'Sector');
+    createDonutChart('countryChart', countryData, 'Pais');
+  }
+
+  // Iniciar la aplicación
+  init();
+</script>
+
+</body>
+</html>

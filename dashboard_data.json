@@ -1,0 +1,126 @@
+{
+  "header": {
+    "Portfolio_ID": "PF103",
+    "Cliente_ID": "CL103",
+    "Nombre_Cliente": "José Martínez",
+    "Custodio": "BBVA",
+    "Estrategia": "Value",
+    "Riesgo": 1,
+    "Benchmark": "MSCI World",
+    "AUM_MXN": 15688298.47
+  },
+  "kpis": {
+    "PE_Client": 17.3,
+    "portfolio": {
+      "Rendimiento_YTD_pf": 2.4,
+      "Rendimiento_1Y_pf": -3.71,
+      "Volatilidad_pf": 7.74,
+      "Sharpe_Ratio_pf": 1.43,
+      "Max_Drawdown_pf": -10.28
+    },
+    "benchmark": {
+      "Rendimiento_YTD_bm": 12.0,
+      "Rendimiento_1Y_bm": 16.3,
+      "Volatilidad_bm": 8.7,
+      "Sharpe_Ratio_bm": 0.89,
+      "Max_Drawdown_bm": -9.2
+    }
+  },
+  "holdings": [
+    {
+      "Ticker": "AGG",
+      "Nombre_Activo": "iShares Agg Bond",
+      "Weight_Pct": 28.08739255902199,
+      "Asset_Class": "ETF",
+      "Sector": "Bonds",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "CASH_MXN",
+      "Nombre_Activo": "Cash MXN",
+      "Weight_Pct": 21.91260744097801,
+      "Asset_Class": "Cash",
+      "Sector": "Cash",
+      "Pais": "MEX"
+    },
+    {
+      "Ticker": "AAPL",
+      "Nombre_Activo": "Apple Inc.",
+      "Weight_Pct": 8.739629429264086,
+      "Asset_Class": "Equity",
+      "Sector": "IT",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "QQQ",
+      "Nombre_Activo": "Invesco QQQ",
+      "Weight_Pct": 10.7602117333711,
+      "Asset_Class": "ETF",
+      "Sector": "Index",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "SPY",
+      "Nombre_Activo": "SPDR S&P 500 ETF",
+      "Weight_Pct": 5.500158837364813,
+      "Asset_Class": "ETF",
+      "Sector": "Index",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "MSFT",
+      "Nombre_Activo": "Microsoft",
+      "Weight_Pct": 5.0,
+      "Asset_Class": "Equity",
+      "Sector": "IT",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "MEXBONO",
+      "Nombre_Activo": "Mexico Bonos M",
+      "Weight_Pct": 22.57703762696702,
+      "Asset_Class": "Bond",
+      "Sector": "Sovereign",
+      "Pais": "MEX"
+    },
+    {
+      "Ticker": "AMZN",
+      "Nombre_Activo": "Amazon",
+      "Weight_Pct": 27.42296237303298,
+      "Asset_Class": "Equity",
+      "Sector": "Consumer",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "MSFT",
+      "Nombre_Activo": "Microsoft",
+      "Weight_Pct": 10.24851612770243,
+      "Asset_Class": "Equity",
+      "Sector": "IT",
+      "Pais": "USA"
+    },
+    {
+      "Ticker": "UST10Y",
+      "Nombre_Activo": "US Treasury 10Y",
+      "Weight_Pct": 14.75148387229757,
+      "Asset_Class": "Bond",
+      "Sector": "Sovereign",
+      "Pais": "USA"
+    }
+  ],
+  "alerts": {
+    "Next_Revision": -202,
+    "Revision_Alert": true,
+    "Cash_Alert": false,
+    "Drawdown_Alert": true
+  },
+  "notes": {
+    "Restricciones": [
+      "Cash [4%-10%]",
+      " Rebalanceo trimestral"
+    ],
+    "Notas": [
+      "Portafolio Value con perfil de riesgo 1"
+    ]
+  }
+}
